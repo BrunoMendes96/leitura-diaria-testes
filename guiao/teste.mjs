@@ -20,9 +20,10 @@ const js = async e => { const r = (await cdp('Runtime.evaluate', { expression: e
 const VIS = `window.__v=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>1&&r.height>1&&s.visibility!=='hidden'&&s.display!=='none'&&r.right>0&&r.left<innerWidth}`;
 let voltas = 0;
 const eventos = () => adb('logcat', '-d', '-b', 'all', '-t', '6000').split('\n').filter(l => /am_(kill|anr|crash|proc_died|low_memory)|wm_(finish|pause|stop|set_resumed|on_paused|restart)|lowmemorykiller|FATAL|Force stopping|Killing \d+|has died|chromium.*(crash|kill|ERROR)|Renderer/i.test(l));
-async function frente() { for (let i = 0; i < 4; i++) { const w = (sh('dumpsys', 'window').match(/mCurrentFocus=.*/) || [''])[0]; if (w.includes(ID)) return; if (!w || /=null/.test(w)) { await T(2500); continue; }
+async function frente() { for (let i = 0; i < 4; i++) { const w = cima(); if (w.includes(ID)) return; if (!w || /=null/.test(w)) { await T(2500); continue; }
   log('   A APP SAIU DA FRENTE ->', w.slice(0, 110), 'pid', sh('pidof', ID).trim()); eventos().slice(-14).forEach(l => log('      ' + l.slice(0, 190))); if (++voltas > 5) return; avisos(); abre(); await T(6000); try { ws.close(); } catch (e) {} await liga(); return; } }
-const frente0 = async () => { if (!(sh('dumpsys', 'window').match(/mCurrentFocus=.*/) || [''])[0].includes(ID)) { avisos(); abre(); await T(3000); } };
+const cima = () => (sh('dumpsys', 'activity', 'activities').match(/(topResumedActivity|mResumedActivity|ResumedActivity)[=:].*/) || [''])[0];
+const frente0 = async () => { if (!cima().includes(ID)) { avisos(); abre(); await T(3000); } };
 async function foto(nome, check = true) { avisos(); await frente();
   const f = `${OUT}/${String(++k).padStart(2, '0')}-${nome}.png`; try { fs.writeFileSync(f, raw('exec-out', 'screencap', '-p')); } catch (e) { log('sem foto', nome); }
   if (!check) return; try {
