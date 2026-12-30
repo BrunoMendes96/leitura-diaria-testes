@@ -38,7 +38,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash guiao/correr.sh
       - if: always()
-        run: cd saida && mogrify -format jpg -quality 82 -resize '900x900>' *.png && rm -f *.png
+        run: cd saida && ls && mogrify -format jpg -quality 82 -resize '900x900>' *.png && rm -f *.png
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: "fotos-${{ matrix.quem }}", path: saida, retention-days: 2 }
