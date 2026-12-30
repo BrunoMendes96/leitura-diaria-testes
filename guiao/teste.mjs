@@ -18,7 +18,11 @@ async function liga() {
 const cdp = (method, params = {}) => new Promise((ok, no) => { const id = ++n; wait.set(id, ok); ws.send(JSON.stringify({ id, method, params })); setTimeout(() => { if (wait.delete(id)) no(new Error('sem resposta: ' + method)); }, 15000); });
 const js = async e => { const r = (await cdp('Runtime.evaluate', { expression: e, returnByValue: true, awaitPromise: true })).result; if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
 const VIS = `window.__v=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>1&&r.height>1&&s.visibility!=='hidden'&&s.display!=='none'&&r.right>0&&r.left<innerWidth}`;
-async function foto(nome, check = true) { avisos();
+let voltas = 0;
+const eventos = () => adb('logcat', '-d', '-b', 'all', '-t', '6000').split('\n').filter(l => /am_(kill|anr|crash|proc_died|low_memory)|wm_(finish|pause|stop|set_resumed|on_paused|restart)|lowmemorykiller|FATAL|Force stopping|Killing \d+|has died|chromium.*(crash|kill|ERROR)|Renderer/i.test(l));
+async function frente() { for (let i = 0; i < 4; i++) { const w = (sh('dumpsys', 'window').match(/mCurrentFocus=.*/) || [''])[0]; if (w.includes(ID)) return; if (!w || /=null/.test(w)) { await T(2500); continue; }
+  log('   A APP SAIU DA FRENTE ->', w.slice(0, 110), 'pid', sh('pidof', ID).trim()); eventos().slice(-14).forEach(l => log('      ' + l.slice(0, 190))); if (++voltas > 5) return; avisos(); abre(); await T(6000); try { ws.close(); } catch (e) {} await liga(); return; } }
+async function foto(nome, check = true) { avisos(); await frente();
   const f = `${OUT}/${String(++k).padStart(2, '0')}-${nome}.png`; try { fs.writeFileSync(f, raw('exec-out', 'screencap', '-p')); } catch (e) { log('sem foto', nome); }
   if (!check) return; try {
     const r = await js(`(${VIS},(()=>{const o=[];const W=innerWidth;if(document.documentElement.scrollWidth>W+1)o.push('pagina mais larga que o ecra: '+document.documentElement.scrollWidth+'>'+W);
@@ -69,4 +73,4 @@ await passo('leitor', async () => { await js(`(()=>{const o=window.fetch,b=Uint8
 await passo('deitado no inicio', async () => { await js(`location.hash='inicio'`); sh('settings', 'put', 'system', 'user_rotation', '1'); await T(3500); await foto('inicio-deitado'); sh('settings', 'put', 'system', 'user_rotation', '0'); await T(2500); });
 await passo('fechar e abrir', async () => { const a = await estado(); await T(2000); sh('am', 'force-stop', ID); await T(1500); abre(); await T(8000); await liga(); await T(2500); const b = await estado(); log('   antes', a, 'depois', b, a === b ? 'igual' : 'PROBLEMA dados diferentes'); await foto('depois-de-reabrir'); });
 await passo('voltar no inicio sai', async () => { sh('input', 'keyevent', '4'); await T(2000); log('   app ainda na frente:', naFrente()); });
-const cr = adb('logcat', '-d', '-b', 'crash'); log(cr.includes(ID) ? 'PROBLEMA fecho da app:\n' + cr.slice(0, 2500) : 'sem fechos da app'); log('FIM'); process.exit(0);
+const cr = adb('logcat', '-d', '-b', 'crash'); log(cr.includes(ID) ? 'PROBLEMA fecho da app:\n' + cr.slice(0, 2500) : 'sem fechos da app'); fs.writeFileSync(OUT + '/eventos.txt', eventos().join('\n')); log('FIM'); process.exit(0);

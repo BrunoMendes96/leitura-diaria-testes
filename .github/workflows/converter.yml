@@ -1,0 +1,14 @@
+name: Converter bibliotecas para motores antigos
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  c:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          mkdir out; for f in supabase foliate; do npx -y esbuild@0.25.0 vendor-in/$f.min.js --minify --charset=utf8 --legal-comments=inline --target=chrome80 --outfile=out/$f.min.js; done; ls -l vendor-in out
+      - uses: actions/upload-artifact@v4
+        with: { name: vendor, path: out, retention-days: 1 }
