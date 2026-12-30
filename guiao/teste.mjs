@@ -22,6 +22,7 @@ let voltas = 0;
 const eventos = () => adb('logcat', '-d', '-b', 'all', '-t', '6000').split('\n').filter(l => /am_(kill|anr|crash|proc_died|low_memory)|wm_(finish|pause|stop|set_resumed|on_paused|restart)|lowmemorykiller|FATAL|Force stopping|Killing \d+|has died|chromium.*(crash|kill|ERROR)|Renderer/i.test(l));
 async function frente() { for (let i = 0; i < 4; i++) { const w = (sh('dumpsys', 'window').match(/mCurrentFocus=.*/) || [''])[0]; if (w.includes(ID)) return; if (!w || /=null/.test(w)) { await T(2500); continue; }
   log('   A APP SAIU DA FRENTE ->', w.slice(0, 110), 'pid', sh('pidof', ID).trim()); eventos().slice(-14).forEach(l => log('      ' + l.slice(0, 190))); if (++voltas > 5) return; avisos(); abre(); await T(6000); try { ws.close(); } catch (e) {} await liga(); return; } }
+const frente0 = async () => { if (!(sh('dumpsys', 'window').match(/mCurrentFocus=.*/) || [''])[0].includes(ID)) { avisos(); abre(); await T(3000); } };
 async function foto(nome, check = true) { avisos(); await frente();
   const f = `${OUT}/${String(++k).padStart(2, '0')}-${nome}.png`; try { fs.writeFileSync(f, raw('exec-out', 'screencap', '-p')); } catch (e) { log('sem foto', nome); }
   if (!check) return; try {
@@ -45,9 +46,9 @@ const naFrente = () => new RegExp('(mCurrentFocus|mFocusedApp).*' + ID).test(sh(
 const passo = async (nome, f) => { log('== ' + nome); try { await f(); } catch (e) { log('   FALHOU', nome, e.message.slice(0, 200)); await foto('falha-' + nome.replace(/\W+/g, '-'), false); } };
 
 sh('settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '1'); await T(15000); avisos();
-abre(); await T(9000); await liga(); await T(3000);
+abre(); await T(9000); for (let i = 0; i < 12; i++) { await T(5000); await frente0(); } await liga(); await T(3000);
 await passo('entrada', async () => { await foto('entrada'); await calibra(); log('letra grande', await js(`document.documentElement.className+' '+document.documentElement.style.getPropertyValue('--iz')`)); });
-await passo('criar conta', async () => {
+await passo('criar conta', async () => { await frente(); await T(1000);
   await toca('[data-act=authtab][data-v=criar]'); await foto('criar-conta');
   await escreve('#an', 'Ana%sTeste'); await tecladoTapa('nome'); await foto('teclado-nome'); sh('input', 'keyevent', '111'); await T(500);
   await escreve('#ah', 'ana_teste', true); sh('input', 'keyevent', '111');
@@ -66,7 +67,7 @@ await passo('plus', async () => { await act('plusopen'); await T(2500); await fo
 await passo('leitor', async () => { await js(`(()=>{const o=window.fetch,b=Uint8Array.from(atob('${fs_b64()}'),c=>c.charCodeAt(0));window.fetch=(u,...a)=>String(u).endsWith('livro-exemplo.epub')?Promise.resolve(new Response(b)):o(u,...a)})()`); await act('epubdemo'); await T(9000); if (!await leitor()) log('   ERRO DO LEITOR:', await js(`(async()=>{try{const k=await Foliate.makeBook(new File([await (await fetch('livro-exemplo.epub')).arrayBuffer()],'livro.epub'));return 'livro ok '+k.sections.length}catch(e){return String(e.stack||e).slice(0,400)}})()`)); await foto('leitor'); log('acoes', await js(`[...new Set([...document.querySelectorAll('[data-act]')].filter(e=>e.offsetWidth).map(e=>e.dataset.act))].join(' ')`));
   const [w, h] = sh('wm', 'size').match(/(\d+)x(\d+)/g).pop().split('x').map(Number);
   for (let i = 0; i < 2; i++) { sh('input', 'swipe', String(w * .85 | 0), String(h / 2 | 0), String(w * .15 | 0), String(h / 2 | 0), '200'); await T(1500); } await foto('leitor-2-paginas');
-  await js(`document.querySelector('[data-act=raa]')&&0`); if (!await js(`(()=>{const e=document.querySelector('[data-act=raa]');return !!e&&e.getBoundingClientRect().height>0})()`)) sh('input', 'tap', String(w / 2 | 0), String(h / 2 | 0)); await T(1200); await foto('leitor-barra'); if (await toca('[data-act=raa]', 1800)) { await foto('leitor-letra'); sh('input', 'keyevent', '4'); await T(1200); log('   leitor aberto depois de fechar as letras:', await leitor()); } if (await toca('[data-act=rvoz]', 2500)) { await foto('leitor-voz'); sh('input', 'keyevent', '4'); await T(1200); }
+  if ((await ponto('[data-act=raa]') || { tapado: 1 }).tapado) sh('input', 'tap', String(w / 2 | 0), String(h / 2 | 0)); await T(1200); await foto('leitor-barra'); if (await toca('[data-act=raa]', 1800)) { await foto('leitor-letra'); sh('input', 'keyevent', '4'); await T(1200); log('   leitor aberto depois de fechar as letras:', await leitor()); if ((await ponto('[data-act=rvoz]') || { tapado: 1 }).tapado) { sh('input', 'tap', String(w / 2 | 0), String(h / 2 | 0)); await T(1500); } } if (await toca('[data-act=rvoz]', 2500)) { await foto('leitor-voz'); sh('input', 'keyevent', '4'); await T(1200); }
   sh('input', 'keyevent', '3'); await T(2500); abre(); await T(3000); await foto('leitor-depois-de-sair-e-voltar');
   sh('settings', 'put', 'system', 'accelerometer_rotation', '0'); sh('settings', 'put', 'system', 'user_rotation', '1'); await T(3500); await foto('leitor-deitado'); sh('settings', 'put', 'system', 'user_rotation', '0'); await T(2500);
   for (let i = 0; i < 3 && (await folha()||await leitor()); i++) { sh('input', 'keyevent', '4'); await T(1500); } log('   Voltar saiu do leitor:', !(await leitor()), 'app na frente:', naFrente()); await foto('depois-do-leitor'); });
