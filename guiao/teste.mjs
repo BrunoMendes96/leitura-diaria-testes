@@ -58,6 +58,7 @@ await passo('criar conta', async () => { await frente(); await T(1000);
   await foto('antes-de-criar'); await toca('#asub', 5000); await foto('depois-de-criar');
   const err = await js(`document.querySelector('#aerr')?.innerText||''`); if (err) log('   erro na conta:', err); });
 await passo('primeiros passos', async () => { for (let i = 0; i < 4 && await folha(); i++) { await foto('folha-' + i); sh('input', 'keyevent', '4'); await T(1500); } await foto('inicio'); });
+if (process.env.SO_VOZ === 'true') { const { voz } = await import('./voz.mjs'); await passo('voz com o ecra bloqueado', () => voz({ js, sh, adb, T, log, foto, act: a => js(`(()=>{const b=document.createElement('button');b.dataset.act='${a}';document.querySelector('#app').append(b);b.click();b.remove()})()`), b64: fs_b64(), ID })); process.exit(0); }
 const tabs = await js(`[...document.querySelectorAll('#tabs a,#tabs button')].map((e,i)=>e.getAttribute('href')||e.dataset.v||e.dataset.r||String(i))`).catch(() => []); log('separadores', tabs.join(' '));
 for (let i = 0; i < tabs.length; i++) await passo('separador ' + tabs[i], async () => { await js(`document.querySelectorAll('#tabs a,#tabs button').forEach((e,j)=>e.dataset.tst=j)`); await toca(`[data-tst="${i}"]`, 2500); const nm = tabs[i].replace(/\W/g, '') || i; await foto(nm);
   await js('scrollTo(0,document.documentElement.scrollHeight)'); await T(900); await foto(nm + '-fundo'); });

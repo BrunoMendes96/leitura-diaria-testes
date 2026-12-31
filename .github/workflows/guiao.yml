@@ -2,6 +2,7 @@ name: Guiao sem IA
 on:
   workflow_dispatch:
     inputs: { quem: { default: '["rosa","diogo","helena","bia","lucia"]' } }
+      so_voz: { default: 'false' }
 permissions: { contents: read }
 jobs:
   fotos:
@@ -21,6 +22,7 @@ jobs:
             helena) echo "api=34;profile=pixel_7;font=2.0;dark=0;loc=";;
             bia) echo "api=30;profile=pixel_4;font=1.0;dark=1;loc=";;
             lucia) echo "api=34;profile=pixel_tablet;font=1.0;dark=0;loc=es-ES";;
+            novo) echo "api=35;profile=pixel_7;font=1.0;dark=0;loc=";;
           esac | tr ';' '\n' >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
@@ -29,7 +31,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sudo apt-get -qq install -y imagemagick >/dev/null
       - uses: reactivecircus/android-emulator-runner@v2
-        env: { FONT: "${{ steps.c.outputs.font }}", DARK: "${{ steps.c.outputs.dark }}", LOC: "${{ steps.c.outputs.loc }}" }
+        env: { FONT: "${{ steps.c.outputs.font }}", DARK: "${{ steps.c.outputs.dark }}", LOC: "${{ steps.c.outputs.loc }}", SO_VOZ: "${{ inputs.so_voz }}" }
         with:
           api-level: ${{ steps.c.outputs.api }}
           target: google_apis
