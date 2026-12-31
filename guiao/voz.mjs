@@ -15,13 +15,14 @@ export async function voz({ js, sh, adb, T, log, foto, act, b64, ID }) {
   sh('cmd', 'media_session', 'dispatch', 'pause'); e = await espera(x => x.pausa, 10); ve('pausa pelos comandos', e.on && e.pausa, sessao());
   sh('cmd', 'media_session', 'dispatch', 'play'); e = await espera(x => !x.pausa && x.som, 25); ve('continuar pelos comandos', !e.pausa && e.som, sessao());
   const f = e.frase; sh('cmd', 'media_session', 'dispatch', 'next'); await T(1500); e = await est(); ve('frase seguinte pelos comandos', e.frase > f, [f, e.frase]);
+  for (let i = 0; i < 3; i++) sh('cmd', 'media_session', 'dispatch', 'next'); e = await espera(x => x.som && !x.pausa, 40); await T(3000); e = await est(); ve('saltar depressa não para a voz', e.som && !e.pausa, e);
   sh('input', 'keyevent', '224'); await T(2500); await foto0(adb, 'saida/ecra-bloqueado.png'); sh('input', 'keyevent', '82'); await T(3000);
   sh('input', 'keyevent', '3'); await T(2000); sh('cmd', 'statusbar', 'expand-notifications'); await T(2500); await foto0(adb, 'saida/comandos.png'); sh('cmd', 'statusbar', 'collapse'); const g = await est(); await T(20000); e = await est(); ve('continua noutra app', !e.pausa && (e.frase > g.frase || e.cap > g.cap), [g, e]);
   sh('monkey', '-p', ID, '-c', 'android.intent.category.LAUNCHER', '1'); await T(3000); await foto('de-volta', false);
   await E('vzStop(); 1'); await T(2000); s = servico(); ve('parar fecha o serviço', !s.ha, s);
-  await E('window.__plus = false; vzStart(); 1'); e = await espera(x => x.som && !x.st, 60); s = servico(); ve('sem Plus lê com a app aberta, sem serviço', e.som && !s.ha, s);
-  sh('input', 'keyevent', '223'); await T(4000); e = await est(); ve('sem Plus para ao apagar o ecrã', e.pausa, e); sh('input', 'keyevent', '224'); await T(1500); sh('input', 'keyevent', '82'); await T(2500); await foto('sem-plus-aviso', false);
-  await E('window.__plus = true; vzResume(); 1'); await espera(x => x.som, 20); sh('input', 'keyevent', '187'); await T(2500); sh('input', 'swipe', '540', '1100', '540', '100', '200'); await T(3500); s = servico(); log('   app tirada das recentes; servico:', JSON.stringify(s), 'pid', sh('pidof', ID).trim());
+  await E('window.__plus = false; vzStart(); 1'); e = await espera(x => x.som && !x.st, 60); s = servico(); ve('sem Plus lê com a app aberta, sem serviço', e.som && !s.ha, [s, e]);
+  sh('input', 'keyevent', '223'); e = await espera(x => x.pausa, 20); ve('sem Plus para ao apagar o ecrã', e.pausa, e); sh('input', 'keyevent', '224'); await T(1500); sh('input', 'keyevent', '82'); await T(2500); await foto('sem-plus-aviso', false);
+  await E('window.__plus = true; vzResume(); 1'); await espera(x => x.som, 20); s = servico(); const tk = (sh('am', 'stack', 'list').split('\n').find(l => /taskId=\d+/.test(l) && l.includes(ID)) || '').match(/taskId=(\d+)/); sh('input', 'keyevent', '3'); await T(1500); const rm = tk ? sh('am', 'stack', 'remove', tk[1]) : 'sem tarefa'; await T(4000); const s2 = servico(); ve('tirar a app das recentes cala a voz', s.ha && !s2.ha, [s, s2, rm.trim().slice(0, 120)]);
   const cr = adb('logcat', '-d', '-b', 'crash').split('\n').filter(l => /FATAL|Process:|Exception/.test(l)); ve('sem falhas graves', !cr.some(l => l.includes(ID)), cr.slice(-6).join(' | ').slice(0, 600));
 }
 import { execFileSync } from 'node:child_process'; import fs from 'node:fs';

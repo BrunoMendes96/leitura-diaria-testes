@@ -24,6 +24,7 @@ jobs:
             bia) echo "api=30;profile=pixel_4;font=1.0;dark=1;loc=";;
             lucia) echo "api=34;profile=pixel_tablet;font=1.0;dark=0;loc=es-ES";;
             novo) echo "api=35;profile=pixel_7;font=1.0;dark=0;loc=";;
+            treze) echo "api=33;profile=pixel_7;font=1.0;dark=0;loc=";;
           esac | tr ';' '\n' >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
