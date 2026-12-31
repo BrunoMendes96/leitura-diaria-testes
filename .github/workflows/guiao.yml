@@ -1,8 +1,9 @@
 name: Guiao sem IA
 on:
   workflow_dispatch:
-    inputs: { quem: { default: '["rosa","diogo","helena","bia","lucia"]' } }
-      so_voz: { default: 'false' }
+    inputs:
+      quem: { default: '["rosa","diogo","helena","bia","lucia"]' }
+      so_voz: { default: "false" }
 permissions: { contents: read }
 jobs:
   fotos:
